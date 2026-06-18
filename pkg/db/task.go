@@ -27,17 +27,13 @@ func AddTask(task *Task) (int64, error) {
 	return id, nil
 }
 
-func GetTask(idStr string) (*Task, error) {
-	id, err := strconv.Atoi(idStr)
-	if err != nil {
-		return nil, fmt.Errorf("неверный id")
-	}
+func GetTask(id int) (*Task, error) {
 	var t Task
 	var repeat sql.NullString
 	var dbID int
 	query := `SELECT id, date, title, comment, repeat FROM scheduler WHERE id = ?`
 	row := DB.QueryRow(query, id)
-	err = row.Scan(&dbID, &t.Date, &t.Title, &t.Comment, &repeat)
+	err := row.Scan(&dbID, &t.Date, &t.Title, &t.Comment, &repeat)
 	if err != nil {
 		if err == sql.ErrNoRows {
 			return nil, nil
@@ -51,11 +47,7 @@ func GetTask(idStr string) (*Task, error) {
 	return &t, nil
 }
 
-func UpdateTask(task *Task) error {
-	id, err := strconv.Atoi(task.ID)
-	if err != nil {
-		return fmt.Errorf("неверный id")
-	}
+func UpdateTask(id int, task *Task) error {
 	query := `UPDATE scheduler SET date = ?, title = ?, comment = ?, repeat = ? WHERE id = ?`
 	res, err := DB.Exec(query, task.Date, task.Title, task.Comment, task.Repeat, id)
 	if err != nil {
@@ -66,7 +58,7 @@ func UpdateTask(task *Task) error {
 		return err
 	}
 	if rows == 0 {
-		return fmt.Errorf("задача с id %s не найдена", task.ID)
+		return fmt.Errorf("задача с id %d не найдена", id)
 	}
 	return nil
 }
@@ -94,14 +86,14 @@ func Tasks(limit int) ([]*Task, error) {
 		}
 		tasks = append(tasks, t)
 	}
-	return tasks, rows.Err()
+	// проверка ошибок итерации
+	if err = rows.Err(); err != nil {
+		return nil, err
+	}
+	return tasks, nil
 }
 
-func DeleteTask(idStr string) error {
-	id, err := strconv.Atoi(idStr)
-	if err != nil {
-		return fmt.Errorf("неверный id")
-	}
+func DeleteTask(id int) error {
 	query := `DELETE FROM scheduler WHERE id = ?`
 	res, err := DB.Exec(query, id)
 	if err != nil {
@@ -112,16 +104,12 @@ func DeleteTask(idStr string) error {
 		return err
 	}
 	if rows == 0 {
-		return fmt.Errorf("задача с id %s не найдена", idStr)
+		return fmt.Errorf("задача с id %d не найдена", id)
 	}
 	return nil
 }
 
-func UpdateTaskDate(idStr string, newDate string) error {
-	id, err := strconv.Atoi(idStr)
-	if err != nil {
-		return fmt.Errorf("неверный id")
-	}
+func UpdateTaskDate(id int, newDate string) error {
 	query := `UPDATE scheduler SET date = ? WHERE id = ?`
 	res, err := DB.Exec(query, newDate, id)
 	if err != nil {
@@ -132,7 +120,7 @@ func UpdateTaskDate(idStr string, newDate string) error {
 		return err
 	}
 	if rows == 0 {
-		return fmt.Errorf("задача с id %s не найдена", idStr)
+		return fmt.Errorf("задача с id %d не найдена", id)
 	}
 	return nil
 }

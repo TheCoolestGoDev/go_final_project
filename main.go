@@ -19,7 +19,6 @@ func main() {
 	}
 	defer db.Close()
 
-	// Порт
 	port := os.Getenv("TODO_PORT")
 	if port == "" {
 		port = "7540"
@@ -28,6 +27,7 @@ func main() {
 	webDir := "./web"
 
 	if err := server.Start(port, webDir); err != nil {
-		log.Fatal("Ошибка запуска сервера:", err)
+		log.Printf("Ошибка запуска сервера: %v", err)
+		os.Exit(1)
 	}
 }

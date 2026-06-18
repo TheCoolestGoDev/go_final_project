@@ -2,6 +2,8 @@ package api
 
 import (
 	"net/http"
+
+	"task-scheduler/pkg/constants"
 	"task-scheduler/pkg/db"
 )
 
@@ -14,7 +16,7 @@ func TasksHandler(w http.ResponseWriter, r *http.Request) {
 		writeError(w, "method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
-	tasks, err := db.Tasks(50)
+	tasks, err := db.Tasks(constants.TasksLimit)
 	if err != nil {
 		writeError(w, "failed to fetch tasks: "+err.Error(), http.StatusInternalServerError)
 		return

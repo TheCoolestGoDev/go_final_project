@@ -4,8 +4,10 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
-	"task-scheduler/pkg/db"
+	"strconv"
 	"time"
+
+	"task-scheduler/pkg/db"
 )
 
 func TaskHandler(w http.ResponseWriter, r *http.Request) {
@@ -54,7 +56,12 @@ func getTaskHandler(w http.ResponseWriter, r *http.Request) {
 		writeError(w, "id parameter required", http.StatusBadRequest)
 		return
 	}
-	task, err := db.GetTask(idStr)
+	id, err := strconv.Atoi(idStr)
+	if err != nil {
+		writeError(w, "invalid id", http.StatusBadRequest)
+		return
+	}
+	task, err := db.GetTask(id)
 	if err != nil {
 		writeError(w, "database error", http.StatusInternalServerError)
 		return
@@ -76,6 +83,11 @@ func updateTaskHandler(w http.ResponseWriter, r *http.Request) {
 		writeError(w, "id required", http.StatusBadRequest)
 		return
 	}
+	id, err := strconv.Atoi(task.ID)
+	if err != nil {
+		writeError(w, "invalid id", http.StatusBadRequest)
+		return
+	}
 	if task.Title == "" {
 		writeError(w, "title is required", http.StatusBadRequest)
 		return
@@ -88,9 +100,9 @@ func updateTaskHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	task.Date = fixedDate
 
-	err = db.UpdateTask(&task)
+	err = db.UpdateTask(id, &task)
 	if err != nil {
-		if err.Error() == fmt.Sprintf("задача с id %s не найдена", task.ID) {
+		if err.Error() == fmt.Sprintf("задача с id %d не найдена", id) {
 			writeError(w, err.Error(), http.StatusNotFound)
 		} else {
 			writeError(w, "database error: "+err.Error(), http.StatusInternalServerError)
@@ -106,9 +118,14 @@ func deleteTaskHandler(w http.ResponseWriter, r *http.Request) {
 		writeError(w, "id parameter required", http.StatusBadRequest)
 		return
 	}
-	err := db.DeleteTask(idStr)
+	id, err := strconv.Atoi(idStr)
 	if err != nil {
-		if err.Error() == fmt.Sprintf("задача с id %s не найдена", idStr) {
+		writeError(w, "invalid id", http.StatusBadRequest)
+		return
+	}
+	err = db.DeleteTask(id)
+	if err != nil {
+		if err.Error() == fmt.Sprintf("задача с id %d не найдена", id) {
 			writeError(w, err.Error(), http.StatusNotFound)
 		} else {
 			writeError(w, "database error: "+err.Error(), http.StatusInternalServerError)

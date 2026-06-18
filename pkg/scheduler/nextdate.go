@@ -5,10 +5,12 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"task-scheduler/pkg/constants"
 )
 
 func NextDate(now time.Time, dstart string, repeat string) (string, error) {
-	date, err := time.Parse("20060102", dstart)
+	date, err := time.Parse(constants.DateFormat, dstart)
 	if err != nil {
 		return "", errors.New("некорректная дата dstart")
 	}
@@ -42,16 +44,13 @@ func NextDate(now time.Time, dstart string, repeat string) (string, error) {
 		}
 		return nextWeekday(now, date, weekdays)
 	case "m":
-
-		var dayParts, monthParts []string
-		if len(parts) == 2 {
-			dayParts = strings.Split(parts[1], ",")
-			monthParts = []string{} // все месяцы
-		} else if len(parts) == 3 {
-			dayParts = strings.Split(parts[1], ",")
+		if len(parts) < 2 {
+			return "", errors.New("неверный формат m: требуется m <дни> [месяцы]")
+		}
+		dayParts := strings.Split(parts[1], ",")
+		var monthParts []string
+		if len(parts) == 3 {
 			monthParts = strings.Split(parts[2], ",")
-		} else {
-			return "", errors.New("неверный формат m")
 		}
 		days, err := parseMonthDays(dayParts)
 		if err != nil {
@@ -71,14 +70,13 @@ func nextYear(now, date time.Time) (string, error) {
 	next := date
 	for {
 		next = next.AddDate(1, 0, 0)
-
 		if date.Month() == time.February && date.Day() == 29 {
 			if next.Day() != 29 {
 				next = time.Date(next.Year(), time.March, 1, 0, 0, 0, 0, next.Location())
 			}
 		}
 		if next.After(now) {
-			return next.Format("20060102"), nil
+			return next.Format(constants.DateFormat), nil
 		}
 	}
 }
@@ -88,7 +86,7 @@ func nextDays(now, date time.Time, days int) (string, error) {
 	for {
 		next = next.AddDate(0, 0, days)
 		if next.After(now) {
-			return next.Format("20060102"), nil
+			return next.Format(constants.DateFormat), nil
 		}
 	}
 }
@@ -101,7 +99,6 @@ func parseWeekdays(s string) ([]time.Weekday, error) {
 		if err != nil || num < 1 || num > 7 {
 			return nil, errors.New("недопустимое значение дня недели (должно быть от 1 до 7)")
 		}
-
 		var wd time.Weekday
 		if num == 7 {
 			wd = time.Sunday
@@ -114,17 +111,14 @@ func parseWeekdays(s string) ([]time.Weekday, error) {
 }
 
 func nextWeekday(now, date time.Time, weekdays []time.Weekday) (string, error) {
-
 	current := date
-
 	wdMap := make(map[time.Weekday]bool)
 	for _, wd := range weekdays {
 		wdMap[wd] = true
 	}
-
 	for {
 		if wdMap[current.Weekday()] && current.After(now) {
-			return current.Format("20060102"), nil
+			return current.Format(constants.DateFormat), nil
 		}
 		current = current.AddDate(0, 0, 1)
 	}
@@ -141,10 +135,6 @@ func parseMonthDays(parts []string) ([]int, error) {
 		if num < -2 || num == 0 || num > 31 {
 			return nil, errors.New("день месяца должен быть от -2 до -1 или от 1 до 31")
 		}
-
-		if num > 31 {
-			return nil, errors.New("день месяца не может быть больше 31")
-		}
 		days = append(days, num)
 	}
 	return days, nil
@@ -152,7 +142,6 @@ func parseMonthDays(parts []string) ([]int, error) {
 
 func parseMonths(parts []string) ([]int, error) {
 	if len(parts) == 0 {
-
 		months := make([]int, 12)
 		for i := 1; i <= 12; i++ {
 			months[i-1] = i
@@ -172,7 +161,6 @@ func parseMonths(parts []string) ([]int, error) {
 		months = append(months, num)
 	}
 	if len(months) == 0 {
-
 		for i := 1; i <= 12; i++ {
 			months = append(months, i)
 		}
@@ -181,7 +169,6 @@ func parseMonths(parts []string) ([]int, error) {
 }
 
 func nextMonthDay(now, date time.Time, days []int, months []int) (string, error) {
-
 	monthMap := make(map[int]bool)
 	for _, m := range months {
 		monthMap[m] = true
@@ -189,16 +176,12 @@ func nextMonthDay(now, date time.Time, days []int, months []int) (string, error)
 
 	current := date
 	for {
-
 		if !monthMap[int(current.Month())] {
 			current = current.AddDate(0, 0, 1)
 			continue
 		}
-
 		day := current.Day()
-
 		lastDay := time.Date(current.Year(), current.Month()+1, 0, 0, 0, 0, 0, current.Location()).Day()
-
 		match := false
 		for _, d := range days {
 			if d > 0 && d == day {
@@ -206,7 +189,6 @@ func nextMonthDay(now, date time.Time, days []int, months []int) (string, error)
 				break
 			}
 			if d < 0 {
-
 				if d == -1 && day == lastDay {
 					match = true
 					break
@@ -218,7 +200,7 @@ func nextMonthDay(now, date time.Time, days []int, months []int) (string, error)
 			}
 		}
 		if match && current.After(now) {
-			return current.Format("20060102"), nil
+			return current.Format(constants.DateFormat), nil
 		}
 		current = current.AddDate(0, 0, 1)
 	}

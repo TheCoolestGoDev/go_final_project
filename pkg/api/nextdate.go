@@ -2,8 +2,10 @@ package api
 
 import (
 	"net/http"
-	"task-scheduler/pkg/scheduler"
 	"time"
+
+	"task-scheduler/pkg/constants"
+	"task-scheduler/pkg/scheduler"
 )
 
 func NextdateHandler(w http.ResponseWriter, r *http.Request) {
@@ -25,7 +27,7 @@ func NextdateHandler(w http.ResponseWriter, r *http.Request) {
 	var now time.Time
 	if nowStr != "" {
 		var err error
-		now, err = time.Parse("20060102", nowStr)
+		now, err = time.Parse(constants.DateFormat, nowStr)
 		if err != nil {
 			writeError(w, "некорректный формат now (нужен YYYYMMDD)", http.StatusBadRequest)
 			return

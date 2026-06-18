@@ -2,9 +2,11 @@ package api
 
 import (
 	"net/http"
+	"strconv"
+	"time"
+
 	"task-scheduler/pkg/db"
 	"task-scheduler/pkg/scheduler"
-	"time"
 )
 
 func DoneHandler(w http.ResponseWriter, r *http.Request) {
@@ -18,8 +20,13 @@ func DoneHandler(w http.ResponseWriter, r *http.Request) {
 		writeError(w, "id parameter required", http.StatusBadRequest)
 		return
 	}
+	id, err := strconv.Atoi(idStr)
+	if err != nil {
+		writeError(w, "invalid id", http.StatusBadRequest)
+		return
+	}
 
-	task, err := db.GetTask(idStr)
+	task, err := db.GetTask(id)
 	if err != nil {
 		writeError(w, "database error: "+err.Error(), http.StatusInternalServerError)
 		return
@@ -30,7 +37,7 @@ func DoneHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if task.Repeat == "" {
-		err = db.DeleteTask(idStr)
+		err = db.DeleteTask(id)
 		if err != nil {
 			writeError(w, "database error: "+err.Error(), http.StatusInternalServerError)
 			return
@@ -46,7 +53,7 @@ func DoneHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	err = db.UpdateTaskDate(idStr, nextDate)
+	err = db.UpdateTaskDate(id, nextDate)
 	if err != nil {
 		writeError(w, "database error: "+err.Error(), http.StatusInternalServerError)
 		return

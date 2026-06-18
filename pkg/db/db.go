@@ -21,6 +21,7 @@ func Init(dbFile string) error {
 
 	if needInit {
 		if err := createSchema(); err != nil {
+			_ = db.Close() // закрываем при ошибке
 			return err
 		}
 	}
